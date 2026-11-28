@@ -1,7 +1,7 @@
 import { useState, useCallback, useRef, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { loginUser } from "../services/userService";
-import { setToken } from "../utils/auth";
+import { setSession } from "../utils/auth";
 import "../styles.css";
 
 export default function Login() {
@@ -143,7 +143,7 @@ export default function Login() {
       const res = await loginUser(form);
 
       if (res.success) {
-        setToken(res.data);
+        setSession(res.data);
         
         setMessage({
           text: "Login successful! Redirecting...",

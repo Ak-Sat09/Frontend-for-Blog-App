@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { isAuthenticated, removeToken } from "../utils/auth";
+import { getRefreshToken, isAuthenticated, logout, logoutEverywhere } from "../utils/auth";
 import "./navbar.css";
 
 export default function Navbar() {
@@ -15,11 +15,20 @@ export default function Navbar() {
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
-  const handleLogout = () => {
-    removeToken();
+  const handleLogout = async () => {
+    await logout();
     navigate("/login");
     window.location.reload();
   };
+
+  const handleLogoutEverywhere = async () => {
+    await logoutEverywhere();
+    navigate("/login");
+    window.location.reload();
+  };
+
+  // only logins made with the new User Service can end every device
+  const canLogoutEverywhere = Boolean(getRefreshToken());
 
   const isActive = (path) => location.pathname === path;
 
@@ -88,9 +97,20 @@ export default function Navbar() {
           )}
 
           {isAuthenticated() && (
-            <button className="action-btn logout-btn" onClick={handleLogout}>
-              Exit
-            </button>
+            <>
+              {canLogoutEverywhere && (
+                <button
+                  className="action-btn"
+                  onClick={handleLogoutEverywhere}
+                  title="Sign out on every device where you are logged in"
+                >
+                  Exit all devices
+                </button>
+              )}
+              <button className="action-btn logout-btn" onClick={handleLogout}>
+                Exit
+              </button>
+            </>
           )}
 
           {/* Mobile Toggle */}
@@ -141,7 +161,12 @@ export default function Navbar() {
               <Link to="/register" className="mobile-nav-link" onClick={() => setMobileMenuOpen(false)}>Register</Link>
             </>
           ) : (
-            <button className="mobile-logout" onClick={handleLogout}>Sign Out</button>
+            <>
+              {canLogoutEverywhere && (
+                <button className="mobile-logout" onClick={handleLogoutEverywhere}>Sign out on all devices</button>
+              )}
+              <button className="mobile-logout" onClick={handleLogout}>Sign Out</button>
+            </>
           )}
         </div>
       </div>
