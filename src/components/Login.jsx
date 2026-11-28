@@ -2,6 +2,7 @@ import { useState, useCallback, useRef, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { loginUser } from "../services/userService";
 import { setSession } from "../utils/auth";
+import { GoogleSignIn } from "./AccountPages";
 import "../styles.css";
 
 export default function Login() {
@@ -389,6 +390,13 @@ export default function Login() {
                 )}
               </button>
             </form>
+
+            <p className="footer-text" style={{ marginTop: "1rem", display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
+              <Link to="/forgot-password" className="footer-link">Forgot password?</Link>
+              <Link to="/login/code" className="footer-link">Sign in with a one-time code</Link>
+            </p>
+
+            <GoogleSignIn onError={(text) => setMessage({ text, type: "error" })} />
 
             {/* Footer Links */}
             <div className="form-footer">

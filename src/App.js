@@ -4,6 +4,7 @@ import { Routes, Route, Navigate } from "react-router-dom";
 import Login from "./components/Login";
 import Register from "./components/Register";
 import Navbar from "./components/Navbar";
+import { CodeLogin, ForgotPassword, ResetPassword, VerifyEmail, VerifyEmailBanner } from "./components/AccountPages";
 
 import BlogList from "./pages/BlogsList";
 import BlogDetail from "./pages/BlogDetails";
@@ -18,6 +19,7 @@ function App() {
   return (
     <>
       <Navbar />
+      <VerifyEmailBanner />
 
       <Routes>
         {/* Default */}
@@ -32,6 +34,14 @@ function App() {
           path="/register"
           element={isAuthenticated() ? <Navigate to="/blogs" /> : <Register />}
         />
+
+        <Route
+          path="/login/code"
+          element={isAuthenticated() ? <Navigate to="/blogs" /> : <CodeLogin />}
+        />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route path="/reset-password" element={<ResetPassword />} />
+        <Route path="/verify-email" element={<VerifyEmail />} />
 
         {/* Public Blog Routes */}
         <Route path="/blogs" element={<BlogList />} />
