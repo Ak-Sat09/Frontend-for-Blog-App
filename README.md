@@ -14,6 +14,13 @@ Login goes through the User Service on `https://chronicle-blogs.duckdns.org`. Th
 - **Google.** "Continue with Google" appears only when the app is built with `REACT_APP_GOOGLE_CLIENT_ID` set (in Vercel: Settings → Environment Variables, then redeploy). It must be the same client id as the server's `USER_GOOGLE_CLIENT_ID`, and this site's address must be listed under **Authorized JavaScript origins** in Google Cloud Console.
 - **Older server.** If the new login endpoint isn't on the server yet, login falls back to the old one (a single 24 hour token, no refresh).
 
+## Search engines
+
+- `public/google4d8c5d833ae330bf.html` proves to Google Search Console that this site is ours. Don't delete it.
+- `/sitemap.xml` is live. `vercel.json` sends it to the serverless function `api/sitemap.js`, which lists `/blogs` and every post from the backend (`GET /blogs`) on each request, so new posts appear without a redeploy. It's cached for an hour.
+- `public/robots.txt` points search engines to the sitemap and keeps them out of `/create`.
+- `vercel.json` also sends every other path to `index.html`, so links like `/blogs/<id>` open directly.
+
 ## Available Scripts
 
 In the project directory, you can run:
