@@ -155,6 +155,11 @@ export default function BlogList() {
                   <div className="card-meta">
                     <span className="card-category">Story</span>
                     <span className="card-read-time">{readTime}</span>
+                    {blog.likeCount > 0 && (
+                      <span className="card-read-time" aria-label={`${blog.likeCount} likes`}>
+                        ♥ {blog.likeCount}
+                      </span>
+                    )}
                   </div>
                   <div className="card-bookmark">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">

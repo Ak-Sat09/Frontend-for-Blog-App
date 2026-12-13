@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback, useMemo, useRef } from "react";
-import { useParams, Link } from "react-router-dom";
-import { getBlogAccess, getBlogById, requestEdit, updateBlog } from "../api/blogApi";
+import { useParams, Link, useNavigate } from "react-router-dom";
+import { deleteBlog, getBlogAccess, getBlogById, requestEdit, updateBlog } from "../api/blogApi";
 import { ShareDialog } from "./Sharing";
 import { getCurrentUserId } from "../utils/auth";
 import { getComments, addComment } from "../api/commentApi";
@@ -376,6 +376,8 @@ const CheckIcon = () => (
 function SocialSection({ blogId, title }) {
   const [likeCount, setLikeCount] = useState(0);
   const [liked, setLiked] = useState(false);
+  const [likers, setLikers] = useState([]);
+  const [showLikers, setShowLikers] = useState(false);
   const [isLiking, setIsLiking] = useState(false);
 
   const [comments, setComments] = useState([]);
@@ -409,6 +411,7 @@ function SocialSection({ blogId, title }) {
         typeof res.data === "number" ? res.data : res.data?.likes ?? res.data?.count ?? 0;
       setLikeCount(value);
       if (typeof res.data?.likedByMe === "boolean") setLiked(res.data.likedByMe);
+      if (Array.isArray(res.data?.people)) setLikers(res.data.people);
     } catch (err) {
       console.error("Error loading like count:", err);
     }
@@ -550,6 +553,26 @@ function SocialSection({ blogId, title }) {
         </button>
       </div>
 
+      {likeCount > 0 && likers.length > 0 && (
+        <div className="liked-by">
+          <button type="button" className="liked-by-summary" onClick={() => setShowLikers((v) => !v)} aria-expanded={showLikers}>
+            Liked by <strong>{likers[0].name}</strong>
+            {likeCount > 1 && <> and <strong>{likeCount - 1} {likeCount - 1 === 1 ? "other" : "others"}</strong></>}
+          </button>
+          {showLikers && (
+            <ul className="liked-by-list">
+              {likers.map((p) => (
+                <li key={p.userId}>
+                  <span className="liked-by-avatar" aria-hidden="true">{initialsOf(p.name)}</span>
+                  {p.name}
+                </li>
+              ))}
+              {likeCount > likers.length && <li className="liked-by-more">and {likeCount - likers.length} more</li>}
+            </ul>
+          )}
+        </div>
+      )}
+
       <div className="social-notice-slot" role="status" aria-live="polite">
         {notice && (
           <p className={`social-notice social-notice--${notice.type}`}>{notice.text}</p>
@@ -629,6 +652,8 @@ export default function BlogDetail() {
   const [saveError, setSaveError] = useState("");
   const [access, setAccess] = useState({ owner: false, canEdit: false, canRequest: false, requested: false });
   const [requestNote, setRequestNote] = useState(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const navigate = useNavigate();
   const [showShare, setShowShare] = useState(false);
 
   const stompClientRef = useRef(null);
@@ -688,6 +713,19 @@ export default function BlogDetail() {
       .catch(() => setAccess({ owner: false, canEdit: false, canRequest: false, requested: false }));
   }, [id]);
   useEffect(loadAccess, [loadAccess]);
+
+  const handleDelete = async () => {
+    if (!window.confirm(`Delete "${blog.title}"? Its likes and comments are deleted too. This can't be undone.`)) return;
+    setIsDeleting(true);
+    setSaveError("");
+    try {
+      await deleteBlog(blog.id);
+      navigate("/blogs", { replace: true });
+    } catch (err) {
+      setSaveError(err.response?.data?.message || "Could not delete. Try again.");
+      setIsDeleting(false);
+    }
+  };
 
   const handleRequestEdit = async () => {
     setRequestNote(null);
@@ -913,6 +951,18 @@ export default function BlogDetail() {
                   <line x1="22" y1="11" x2="16" y2="11" />
                 </svg>
                 Share editing
+              </button>
+            )}
+
+            {access.owner && !isEditing && (
+              <button className="btn-edit btn-delete" onClick={handleDelete} disabled={isDeleting}>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+                     stroke="currentColor" strokeWidth="2">
+                  <polyline points="3 6 5 6 21 6" />
+                  <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+                  <path d="M10 11v6M14 11v6M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
+                </svg>
+                {isDeleting ? "Deleting…" : "Delete story"}
               </button>
             )}
 

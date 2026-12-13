@@ -35,7 +35,6 @@ export default function Navbar() {
   const authLinks = [
     { path: "/blogs", label: "Stories", icon: "📚" },
     { path: "/create", label: "Write", icon: "✍️" },
-    { path: "/shared", label: "Shared", icon: "🤝" },
   ];
 
   return (

@@ -9,7 +9,6 @@ import {
   getBlogPeople,
   getEditRequest,
   getInvite,
-  getSharedWithMe,
   removePerson,
   updateBlogSettings,
 } from "../api/blogApi";
@@ -299,7 +298,7 @@ export function InvitePage() {
     ? pending
       ? `${invite.invitedBy} invited ${invite.email} to edit “${invite.storyTitle}”.`
       : invite.status === "ACCEPTED"
-        ? `This invite was accepted. “${invite.storyTitle}” is in your shared stories.`
+        ? `This invite was accepted. Open “${invite.storyTitle}” to edit it.`
         : invite.status === "EXPIRED"
           ? "This invite has expired. Ask the author to send it again."
           : invite.status === "DECLINED"
@@ -335,37 +334,5 @@ export function InvitePage() {
         </div>
       )}
     </AccountCard>
-  );
-}
-
-/** Stories other authors invited this user to edit. */
-export function SharedWithMe() {
-  const [stories, setStories] = useState(null);
-  const [message, setMessage] = useState(null);
-
-  useEffect(() => {
-    getSharedWithMe()
-      .then((res) => setStories(res.data))
-      .catch((err) => setMessage({ type: "error", text: errorText(err, "Could not load shared stories.") }));
-  }, []);
-
-  return (
-    <main className="shared-page">
-      <h1>Shared with you</h1>
-      <p className="share-note">Stories other authors shared with you.</p>
-      <Banner message={message} />
-      {stories === null && !message && <p className="share-empty">Loading…</p>}
-      {stories?.length === 0 && (
-        <p className="share-empty">Nothing here yet. When an author adds you to a story, it shows up here.</p>
-      )}
-      <ul className="share-people">
-        {stories?.map((s) => (
-          <li key={s.blogId} className="share-person">
-            <Link to={`/blogs/${s.blogId}`}><strong>{s.title}</strong></Link>
-            <span className="share-chip share-chip--accepted">{s.role === "VIEWER" ? "Can read" : "Can edit"}</span>
-          </li>
-        ))}
-      </ul>
-    </main>
   );
 }

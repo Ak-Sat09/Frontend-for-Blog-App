@@ -4,6 +4,7 @@ export const getAllBlogs = () => api.get("/blogs");
 export const getBlogById = (id) => api.get(`/blogs/${id}`);
 export const createBlog = (data) => api.post("/blogs", data);
 export const updateBlog = (id, data) => api.put(`/blogs/${id}`, data);
+export const deleteBlog = (id) => api.delete(`/blogs/${id}`);
 
 // Sharing, private posts and edit requests (like Google Docs)
 const link = () => ({ appUrl: window.location.origin });
@@ -18,7 +19,6 @@ export const answerRequestById = (id, pid, approve) =>
 export const getEditRequest = (token) => api.get(`/requests/${encodeURIComponent(token)}`);
 export const answerEditRequest = (token, approve) =>
   api.post(`/requests/${encodeURIComponent(token)}/${approve ? "approve" : "decline"}`, link());
-export const getSharedWithMe = () => api.get("/blogs/shared-with-me");
 export const getInvite = (token) => api.get(`/invites/${encodeURIComponent(token)}`);
 export const acceptInvite = (token) => api.post(`/invites/${encodeURIComponent(token)}/accept`);
 export const declineInvite = (token) => api.post(`/invites/${encodeURIComponent(token)}/decline`);

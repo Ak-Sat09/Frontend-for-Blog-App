@@ -92,6 +92,13 @@ This section has moved here: [https://facebook.github.io/create-react-app/docs/d
 
 This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
 
+## Stories, likes, comments and delete
+
+- The stories list shows the **most-liked stories first**, with a ♥ count on each card.
+- Under the like button: "Liked by Priya and 4 others". Click it to see the names (latest 50).
+- Comments show the commenter's real name.
+- The author sees **Delete story** on their own story. It asks "Are you sure?" first, and deletes the likes and comments too.
+
 ## Sharing, private posts and edit requests
 
 Works like Google Docs.
@@ -100,6 +107,6 @@ Works like Google Docs.
 - **Share button on your story:** change those settings any time, add people as Editor or Viewer, remove them, and approve or decline edit requests.
 - **Request to edit:** readers see this button when the story allows it. The author gets an email that opens `/requests/<token>` with **Approve** and **Decline** (the author must be logged in). The reader gets an email with the answer.
 - **Private posts:** show a "Private" badge, and anyone without access sees "Story not found".
-- **Shared** in the navbar (`/shared`) lists stories shared with you, and whether you can read or edit.
+- There is no separate shared page: people you add just open the story's link, and the Edit button is there if they can edit.
 - Old invite links (`/invites/<token>`) still work until they expire.
 - `?next=` on Login and Register brings people back to the page they came from.
