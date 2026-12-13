@@ -402,7 +402,7 @@ export default function Login() {
             <div className="form-footer">
               <p className="footer-text">
                 Don't have an account?{" "}
-                <Link to="/register" className="footer-link">
+                <Link to={"/register" + window.location.search} className="footer-link">
                   Create one now
                 </Link>
               </p>

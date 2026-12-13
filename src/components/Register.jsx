@@ -173,7 +173,7 @@ export default function Register() {
 
         // Redirect to login after success
         setTimeout(() => {
-          window.location.href = '/login';
+          window.location.href = '/login' + window.location.search;
         }, 2000);
       } else {
         const errorMessage = res.message || "Registration failed. Please try again.";
@@ -521,7 +521,7 @@ export default function Register() {
             <div className="form-footer">
               <p className="footer-text">
                 Already have an account?{" "}
-                <Link to="/login" className="footer-link">
+                <Link to={"/login" + window.location.search} className="footer-link">
                   Sign in here
                 </Link>
               </p>

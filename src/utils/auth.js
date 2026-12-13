@@ -218,3 +218,9 @@ export function needsEmailConfirmation() {
   const user = getUser();
   return Boolean(user && user.email && user.emailVerified === false);
 }
+
+/** Where to go after logging in: the ?next= path if it is a page on this site, else the stories list. */
+export function nextPath(fallback = "/blogs") {
+  const next = new URLSearchParams(window.location.search).get("next");
+  return next && next.startsWith("/") && !next.startsWith("//") ? next : fallback;
+}

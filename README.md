@@ -91,3 +91,13 @@ This section has moved here: [https://facebook.github.io/create-react-app/docs/d
 ### `npm run build` fails to minify
 
 This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
+
+## Sharing edit access
+
+Anyone can read a story. Only the author and people the author invites can edit it.
+
+- On their own story, the author clicks **Share editing**, types an email and clicks **Invite as editor**. The person gets an email with a link.
+- The link opens `/invites/<token>` with **Accept** and **Decline**. To accept, the person must be logged in with the invited email. If they have no account, they can register with that email; after logging in they come back to the invite (`?next=`).
+- The dialog lists everyone with a status: Invite sent, Can edit, Declined, Invite expired. The author can **Resend**, **Cancel invite** or **Remove** access.
+- **Shared** in the navbar (`/shared`) lists the stories you were invited to edit.
+- Edit buttons show only when `/blogs/{id}/access` says you can edit. The server checks again on every save.

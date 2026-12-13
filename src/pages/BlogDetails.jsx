@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback, useMemo, useRef } from "react";
 import { useParams, Link } from "react-router-dom";
-import { getBlogById, updateBlog } from "../api/blogApi";
+import { getBlogAccess, getBlogById, updateBlog } from "../api/blogApi";
+import { ShareDialog } from "./Sharing";
 import { getCurrentUserId } from "../utils/auth";
 import { getComments, addComment } from "../api/commentApi";
 import { toggleLike, getLikeCount } from "../api/likeApi";
@@ -626,6 +627,8 @@ export default function BlogDetail() {
   const [isSaving, setIsSaving] = useState(false);
   const [flashUpdate, setFlashUpdate] = useState(false);
   const [saveError, setSaveError] = useState("");
+  const [access, setAccess] = useState({ owner: false, canEdit: false });
+  const [showShare, setShowShare] = useState(false);
 
   const stompClientRef = useRef(null);
   const subscriptionRef = useRef(null);
@@ -677,8 +680,14 @@ export default function BlogDetail() {
     stompClientRef.current = client;
   }, [id]);
 
-  // Only the author sees the edit controls; the server checks again on save
-  const canEdit = Boolean(blog) && getCurrentUserId() !== null && Number(blog.authorId) === getCurrentUserId();
+  // The author and invited editors see the edit controls; the server checks again on save
+  useEffect(() => {
+    if (getCurrentUserId() === null) return;
+    getBlogAccess(id)
+      .then((res) => setAccess(res.data))
+      .catch(() => setAccess({ owner: false, canEdit: false }));
+  }, [id]);
+  const canEdit = Boolean(blog) && access.canEdit;
 
   // Save through the API; everyone watching live gets the new version over the WebSocket
   const handleSave = async () => {
@@ -841,6 +850,8 @@ export default function BlogDetail() {
         {/* ── LIKE / COMMENTS / SHARE ── */}
         <SocialSection blogId={id} title={blog.title} />
 
+        {showShare && <ShareDialog blogId={blog.id} title={blog.title} onClose={() => setShowShare(false)} />}
+
         {/* ── FOOTER ACTIONS ── */}
         {canEdit && (
         <footer className="article-footer">
@@ -869,6 +880,19 @@ export default function BlogDetail() {
                 </>
               )}
             </button>
+
+            {access.owner && !isEditing && (
+              <button className="btn-edit" onClick={() => setShowShare(true)}>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+                     stroke="currentColor" strokeWidth="2">
+                  <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                  <circle cx="9" cy="7" r="4" />
+                  <line x1="19" y1="8" x2="19" y2="14" />
+                  <line x1="22" y1="11" x2="16" y2="11" />
+                </svg>
+                Share editing
+              </button>
+            )}
 
             {isEditing && (
               <button

@@ -41,7 +41,7 @@ const ICONS = {
   ),
 };
 
-function Banner({ message }) {
+export function Banner({ message }) {
   if (!message?.text) return null;
   const error = message.type === "error";
   return (
@@ -81,7 +81,7 @@ function Submit({ busy, children, busyText }) {
   );
 }
 
-function AccountCard({ title, subtitle, message, children, footer }) {
+export function AccountCard({ title, subtitle, message, children, footer }) {
   return (
     <div className="auth-page" role="main">
       <div className="auth-background">

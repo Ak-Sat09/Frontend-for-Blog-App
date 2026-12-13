@@ -10,7 +10,8 @@ import BlogList from "./pages/BlogsList";
 import BlogDetail from "./pages/BlogDetails";
 import CreateBlog from "./pages/CreateBlog";
 
-import { isAuthenticated } from "./utils/auth";
+import { isAuthenticated, nextPath } from "./utils/auth";
+import { InvitePage, SharedWithMe } from "./pages/Sharing";
 import Portfolio from "./portfolio/Portfolio";
 
 import Email from "./Email/Main.jsx";
@@ -28,16 +29,16 @@ function App() {
         {/* Auth Routes */}
         <Route
           path="/login"
-          element={isAuthenticated() ? <Navigate to="/blogs" /> : <Login />}
+          element={isAuthenticated() ? <Navigate to={nextPath()} replace /> : <Login />}
         />
         <Route
           path="/register"
-          element={isAuthenticated() ? <Navigate to="/blogs" /> : <Register />}
+          element={isAuthenticated() ? <Navigate to={nextPath()} replace /> : <Register />}
         />
 
         <Route
           path="/login/code"
-          element={isAuthenticated() ? <Navigate to="/blogs" /> : <CodeLogin />}
+          element={isAuthenticated() ? <Navigate to={nextPath()} replace /> : <CodeLogin />}
         />
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/reset-password" element={<ResetPassword />} />
@@ -46,6 +47,10 @@ function App() {
         {/* Public Blog Routes */}
         <Route path="/blogs" element={<BlogList />} />
         <Route path="/blogs/:id" element={<BlogDetail />} />
+
+        {/* Editor invites */}
+        <Route path="/invites/:token" element={<InvitePage />} />
+        <Route path="/shared" element={isAuthenticated() ? <SharedWithMe /> : <Navigate to="/login?next=/shared" />} />
 
         {/* Protected Route */}
         <Route
