@@ -92,12 +92,14 @@ This section has moved here: [https://facebook.github.io/create-react-app/docs/d
 
 This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
 
-## Sharing edit access
+## Sharing, private posts and edit requests
 
-Anyone can read a story. Only the author and people the author invites can edit it.
+Works like Google Docs.
 
-- On their own story, the author clicks **Share editing**, types an email and clicks **Invite as editor**. The person gets an email with a link.
-- The link opens `/invites/<token>` with **Accept** and **Decline**. To accept, the person must be logged in with the invited email. If they have no account, they can register with that email; after logging in they come back to the invite (`?next=`).
-- The dialog lists everyone with a status: Invite sent, Can edit, Declined, Invite expired. The author can **Resend**, **Cancel invite** or **Remove** access.
-- **Shared** in the navbar (`/shared`) lists the stories you were invited to edit.
-- Edit buttons show only when `/blogs/{id}/access` says you can edit. The server checks again on every save.
+- **When publishing:** on the Write page, choose **Who can read** (Everyone, or Only people I add) and **Who can edit** (Only me, Me and my editors, or Readers can request to edit). You can also type editor and viewer emails. They get access straight away and an email; there is no accept step.
+- **Share button on your story:** change those settings any time, add people as Editor or Viewer, remove them, and approve or decline edit requests.
+- **Request to edit:** readers see this button when the story allows it. The author gets an email that opens `/requests/<token>` with **Approve** and **Decline** (the author must be logged in). The reader gets an email with the answer.
+- **Private posts:** show a "Private" badge, and anyone without access sees "Story not found".
+- **Shared** in the navbar (`/shared`) lists stories shared with you, and whether you can read or edit.
+- Old invite links (`/invites/<token>`) still work until they expire.
+- `?next=` on Login and Register brings people back to the page they came from.

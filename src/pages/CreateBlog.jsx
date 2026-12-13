@@ -3,12 +3,20 @@ import { useNavigate } from "react-router-dom";
 import { createBlog } from "../api/blogApi";
 import "./styles.css";
 
+// "a@x.com, b@y.com" or one per line -> ["a@x.com", "b@y.com"]
+const emailList = (text) => text.split(/[\s,;]+/).map((e) => e.trim()).filter(Boolean);
+
 export default function CreateBlog() {
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [wordCount, setWordCount] = useState(0);
   const [charCount, setCharCount] = useState(0);
+  const [visibility, setVisibility] = useState("PUBLIC");
+  const [editPolicy, setEditPolicy] = useState("ANYONE_CAN_REQUEST");
+  const [editors, setEditors] = useState("");
+  const [viewers, setViewers] = useState("");
+  const [error, setError] = useState("");
   const navigate = useNavigate();
 
   const handleContentChange = (e) => {
@@ -25,11 +33,20 @@ export default function CreateBlog() {
     }
 
     setIsSubmitting(true);
+    setError("");
     try {
-      await createBlog({ title, content });
-      navigate("/blogs");
-    } catch (error) {
-      alert("Failed to create blog. Please try again.");
+      const res = await createBlog({
+        title,
+        content,
+        visibility,
+        editPolicy,
+        editors: editPolicy === "ONLY_ME" ? [] : emailList(editors),
+        viewers: visibility === "PRIVATE" ? emailList(viewers) : [],
+        appUrl: window.location.origin,
+      });
+      navigate(res.data?.id ? `/blogs/${res.data.id}` : "/blogs");
+    } catch (err) {
+      setError(err.response?.data?.message || "Failed to publish. Please try again.");
       setIsSubmitting(false);
     }
   };
@@ -221,6 +238,39 @@ export default function CreateBlog() {
               </div>
             </div>
           </div>
+
+          {/* Who can read and edit */}
+          <fieldset className="publish-options">
+            <legend>Who can read and edit</legend>
+
+            <div className="publish-row">
+              <span className="publish-label">Who can read</span>
+              <label><input type="radio" name="visibility" value="PUBLIC" checked={visibility === "PUBLIC"} onChange={() => setVisibility("PUBLIC")} /> Everyone</label>
+              <label><input type="radio" name="visibility" value="PRIVATE" checked={visibility === "PRIVATE"} onChange={() => setVisibility("PRIVATE")} /> Only people I add</label>
+            </div>
+
+            <div className="publish-row">
+              <span className="publish-label">Who can edit</span>
+              <label><input type="radio" name="editPolicy" checked={editPolicy === "ONLY_ME"} onChange={() => setEditPolicy("ONLY_ME")} /> Only me</label>
+              <label><input type="radio" name="editPolicy" checked={editPolicy === "EDITORS"} onChange={() => setEditPolicy("EDITORS")} /> Me and my editors</label>
+              <label><input type="radio" name="editPolicy" checked={editPolicy === "ANYONE_CAN_REQUEST"} onChange={() => setEditPolicy("ANYONE_CAN_REQUEST")} /> Readers can request to edit</label>
+            </div>
+
+            {editPolicy !== "ONLY_ME" && (
+              <label className="publish-emails">
+                Editors (can edit straight away)
+                <textarea rows={2} value={editors} onChange={(e) => setEditors(e.target.value)} placeholder="a@gmail.com, b@gmail.com" />
+              </label>
+            )}
+            {visibility === "PRIVATE" && (
+              <label className="publish-emails">
+                Viewers (can read)
+                <textarea rows={2} value={viewers} onChange={(e) => setViewers(e.target.value)} placeholder="c@gmail.com" />
+              </label>
+            )}
+            <p className="publish-hint">Everyone you add gets an email. They don't need to accept. If they have no account yet, they can register with that email.</p>
+            {error && <p className="publish-error" role="alert">{error}</p>}
+          </fieldset>
 
           {/* Action Bar */}
           <div className="action-bar">

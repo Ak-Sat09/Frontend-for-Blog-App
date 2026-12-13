@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback, useMemo, useRef } from "react";
 import { useParams, Link } from "react-router-dom";
-import { getBlogAccess, getBlogById, updateBlog } from "../api/blogApi";
+import { getBlogAccess, getBlogById, requestEdit, updateBlog } from "../api/blogApi";
 import { ShareDialog } from "./Sharing";
 import { getCurrentUserId } from "../utils/auth";
 import { getComments, addComment } from "../api/commentApi";
@@ -627,7 +627,8 @@ export default function BlogDetail() {
   const [isSaving, setIsSaving] = useState(false);
   const [flashUpdate, setFlashUpdate] = useState(false);
   const [saveError, setSaveError] = useState("");
-  const [access, setAccess] = useState({ owner: false, canEdit: false });
+  const [access, setAccess] = useState({ owner: false, canEdit: false, canRequest: false, requested: false });
+  const [requestNote, setRequestNote] = useState(null);
   const [showShare, setShowShare] = useState(false);
 
   const stompClientRef = useRef(null);
@@ -681,12 +682,22 @@ export default function BlogDetail() {
   }, [id]);
 
   // The author and invited editors see the edit controls; the server checks again on save
-  useEffect(() => {
-    if (getCurrentUserId() === null) return;
+  const loadAccess = useCallback(() => {
     getBlogAccess(id)
       .then((res) => setAccess(res.data))
-      .catch(() => setAccess({ owner: false, canEdit: false }));
+      .catch(() => setAccess({ owner: false, canEdit: false, canRequest: false, requested: false }));
   }, [id]);
+  useEffect(loadAccess, [loadAccess]);
+
+  const handleRequestEdit = async () => {
+    setRequestNote(null);
+    try {
+      await requestEdit(id);
+      setAccess((a) => ({ ...a, canRequest: false, requested: true }));
+    } catch (err) {
+      setRequestNote(err.response?.data?.message || "Could not send the request. Try again.");
+    }
+  };
   const canEdit = Boolean(blog) && access.canEdit;
 
   // Save through the API; everyone watching live gets the new version over the WebSocket
@@ -817,6 +828,9 @@ export default function BlogDetail() {
           ) : (
             <>
               <h1 className="article-title">{blog.title}</h1>
+              {access.visibility === "PRIVATE" && (
+                <span className="private-badge">Private: only people the author added can read this</span>
+              )}
               <div className="title-underline" />
             </>
           )}
@@ -850,7 +864,15 @@ export default function BlogDetail() {
         {/* ── LIKE / COMMENTS / SHARE ── */}
         <SocialSection blogId={id} title={blog.title} />
 
-        {showShare && <ShareDialog blogId={blog.id} title={blog.title} onClose={() => setShowShare(false)} />}
+        {showShare && (
+          <ShareDialog
+            blogId={blog.id}
+            title={blog.title}
+            access={access}
+            onSettingsChange={setAccess}
+            onClose={() => setShowShare(false)}
+          />
+        )}
 
         {/* ── FOOTER ACTIONS ── */}
         {canEdit && (
@@ -921,6 +943,26 @@ export default function BlogDetail() {
             <p role="alert" style={{ color: "#b42318", marginTop: "0.75rem", fontSize: 14 }}>{saveError}</p>
           )}
         </footer>
+        )}
+
+        {/* ── ASK TO EDIT ── */}
+        {!canEdit && (access.canRequest || access.requested) && (
+          <div className="request-edit">
+            {access.requested ? (
+              <p>You asked to edit this story. The author will get back to you by email.</p>
+            ) : getCurrentUserId() === null ? (
+              <>
+                <p>Want to help improve this story?</p>
+                <Link className="btn-edit" to={`/login?next=${encodeURIComponent(`/blogs/${id}`)}`}>Log in to request edit access</Link>
+              </>
+            ) : (
+              <>
+                <p>Want to help improve this story? The author will get an email to approve or decline.</p>
+                <button className="btn-edit" onClick={handleRequestEdit}>Request to edit</button>
+              </>
+            )}
+            {requestNote && <p role="alert" className="publish-error">{requestNote}</p>}
+          </div>
         )}
       </article>
     </div>

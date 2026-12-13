@@ -1,14 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import {
   acceptInvite,
+  addPerson,
+  answerEditRequest,
+  answerRequestById,
   declineInvite,
   getBlogPeople,
+  getEditRequest,
   getInvite,
   getSharedWithMe,
-  inviteEditor,
-  removeEditor,
-  resendInvite,
+  removePerson,
+  updateBlogSettings,
 } from "../api/blogApi";
 import { AccountCard, Banner } from "../components/AccountPages";
 import { isAuthenticated } from "../utils/auth";
@@ -16,21 +19,18 @@ import "./styles.css";
 
 const errorText = (err, fallback) => err?.response?.data?.message || fallback;
 
-const STATUS_LABEL = {
-  PENDING: "Invite sent",
-  ACCEPTED: "Can edit",
-  DECLINED: "Declined",
-  REVOKED: "Removed",
-  EXPIRED: "Invite expired",
-};
+const ROLE_LABEL = { EDITOR: "Can edit", VIEWER: "Can read" };
 
-/** The author's dialog: invite people by email to edit, see who accepted, resend or remove. */
-export function ShareDialog({ blogId, title, onClose }) {
+/** The author's dialog: who can read, who can edit, people added, and edit requests. */
+export function ShareDialog({ blogId, title, access, onSettingsChange, onClose }) {
   const [people, setPeople] = useState([]);
   const [email, setEmail] = useState("");
+  const [role, setRole] = useState("EDITOR");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState(null);
   const inputRef = useRef(null);
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
 
   const load = useCallback(async () => {
     try {
@@ -40,9 +40,6 @@ export function ShareDialog({ blogId, title, onClose }) {
       setMessage({ type: "error", text: errorText(err, "Could not load the people on this story.") });
     }
   }, [blogId]);
-
-  const closeRef = useRef(onClose);
-  closeRef.current = onClose;
 
   useEffect(() => {
     load();
@@ -59,10 +56,10 @@ export function ShareDialog({ blogId, title, onClose }) {
     setBusy(true);
     setMessage(null);
     try {
-      await action();
+      const res = await action();
       setMessage({ type: "success", text: success });
       await load();
-      return true;
+      return res || true;
     } catch (err) {
       setMessage({ type: "error", text: errorText(err, "Something went wrong. Try again.") });
       return false;
@@ -71,14 +68,23 @@ export function ShareDialog({ blogId, title, onClose }) {
     }
   };
 
-  const handleInvite = async (e) => {
+  const handleAdd = async (e) => {
     e.preventDefault();
     const to = email.trim();
     if (!to) return;
-    if (await run(() => inviteEditor(blogId, to), `Invite sent to ${to}`)) setEmail("");
+    const label = role === "EDITOR" ? "can now edit" : "can now read";
+    if (await run(() => addPerson(blogId, to, role), `${to} ${label}. We sent them an email.`)) setEmail("");
   };
 
-  const visible = people.filter((p) => p.status !== "REVOKED");
+  const changeSetting = async (change) => {
+    const res = await run(() => updateBlogSettings(blogId, change), "Saved");
+    if (res?.data) onSettingsChange(res.data);
+  };
+
+  const requests = people.filter((p) => p.status === "REQUESTED");
+  const withAccess = people.filter((p) => p.status === "ACCEPTED" || p.status === "PENDING");
+  const isPrivate = access.visibility === "PRIVATE";
+  const policy = access.editPolicy || "ANYONE_CAN_REQUEST";
 
   return (
     <div className="share-overlay" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
@@ -87,9 +93,28 @@ export function ShareDialog({ blogId, title, onClose }) {
           <h2 id="share-title">Share “{title}”</h2>
           <button type="button" className="share-close" onClick={onClose} aria-label="Close">×</button>
         </div>
-        <p className="share-note">Anyone can read this story. Only you and the people you add here can edit it.</p>
 
-        <form className="share-form" onSubmit={handleInvite}>
+        <div className="share-settings">
+          <label>
+            Who can read
+            <select value={isPrivate ? "PRIVATE" : "PUBLIC"} disabled={busy}
+                    onChange={(e) => changeSetting({ visibility: e.target.value })}>
+              <option value="PUBLIC">Everyone</option>
+              <option value="PRIVATE">Only people I add</option>
+            </select>
+          </label>
+          <label>
+            Who can edit
+            <select value={policy} disabled={busy} onChange={(e) => changeSetting({ editPolicy: e.target.value })}>
+              <option value="ONLY_ME">Only me</option>
+              <option value="EDITORS">Me and my editors</option>
+              <option value="ANYONE_CAN_REQUEST">Readers can request to edit</option>
+            </select>
+          </label>
+        </div>
+        {policy === "ONLY_ME" && <p className="share-note">Editors you added can't edit while this is set to “Only me”.</p>}
+
+        <form className="share-form" onSubmit={handleAdd}>
           <input
             ref={inputRef}
             type="email"
@@ -99,12 +124,44 @@ export function ShareDialog({ blogId, title, onClose }) {
             aria-label="Email address"
             maxLength={254}
           />
+          <select value={role} onChange={(e) => setRole(e.target.value)} aria-label="Role">
+            <option value="EDITOR">Editor</option>
+            <option value="VIEWER">Viewer</option>
+          </select>
           <button type="submit" className="btn-save" disabled={busy || !email.trim()}>
-            {busy ? "Sending…" : "Invite as editor"}
+            {busy ? "Adding…" : "Add"}
           </button>
         </form>
+        <p className="share-note">They get access straight away and an email. No accept step.</p>
 
         <Banner message={message} />
+
+        {requests.length > 0 && (
+          <>
+            <h3 className="share-sub">Requests to edit</h3>
+            <ul className="share-people">
+              {requests.map((p) => (
+                <li key={p.id} className="share-person">
+                  <div>
+                    <strong>{p.name || p.email}</strong>
+                    {p.name && <span className="share-email">{p.email}</span>}
+                  </div>
+                  <span className="share-chip share-chip--pending">Asked to edit</span>
+                  <div className="share-actions">
+                    <button type="button" disabled={busy}
+                            onClick={() => run(() => answerRequestById(blogId, p.id, true), `${p.email} can now edit`)}>
+                      Approve
+                    </button>
+                    <button type="button" disabled={busy}
+                            onClick={() => run(() => answerRequestById(blogId, p.id, false), `Declined ${p.email}`)}>
+                      Decline
+                    </button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
 
         <h3 className="share-sub">People with access</h3>
         <ul className="share-people">
@@ -115,29 +172,94 @@ export function ShareDialog({ blogId, title, onClose }) {
             </div>
             <span className="share-chip share-chip--owner">Owner</span>
           </li>
-          {visible.map((p) => (
+          {withAccess.map((p) => (
             <li key={p.id} className="share-person">
               <div>
                 <strong>{p.name || p.email}</strong>
                 {p.name && <span className="share-email">{p.email}</span>}
               </div>
-              <span className={`share-chip share-chip--${p.status.toLowerCase()}`}>{STATUS_LABEL[p.status] || p.status}</span>
+              <span className={`share-chip ${p.status === "PENDING" ? "share-chip--pending" : "share-chip--accepted"}`}>
+                {p.status === "PENDING" ? "Invite sent" : ROLE_LABEL[p.role] || p.role}
+              </span>
               <div className="share-actions">
-                {p.status !== "ACCEPTED" && (
-                  <button type="button" disabled={busy} onClick={() => run(() => resendInvite(blogId, p.id), `Invite sent again to ${p.email}`)}>
-                    Resend
-                  </button>
-                )}
-                <button type="button" disabled={busy} onClick={() => run(() => removeEditor(blogId, p.id), `${p.email} can no longer edit`)}>
-                  {p.status === "ACCEPTED" ? "Remove" : "Cancel invite"}
+                <button type="button" disabled={busy}
+                        onClick={() => run(() => removePerson(blogId, p.id), `${p.email} no longer has access`)}>
+                  Remove
                 </button>
               </div>
             </li>
           ))}
         </ul>
-        {visible.length === 0 && <p className="share-empty">No one else can edit yet. Invite someone by email above.</p>}
+        {withAccess.length === 0 && <p className="share-empty">No one else has access yet. Add someone by email above.</p>}
       </div>
     </div>
+  );
+}
+
+/** Opened by the author from the "request to edit" email: Approve or Decline. */
+export function EditRequestPage() {
+  const { token } = useParams();
+  const [request, setRequest] = useState(null);
+  const [message, setMessage] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const loggedIn = isAuthenticated();
+
+  useEffect(() => {
+    if (!loggedIn) return;
+    getEditRequest(token)
+      .then((res) => setRequest(res.data))
+      .catch((err) => setMessage({ type: "error", text: errorText(err, "This link is not valid.") }));
+  }, [token, loggedIn]);
+
+  if (!loggedIn) {
+    return <Navigate to={`/login?next=${encodeURIComponent(`/requests/${token}`)}`} replace />;
+  }
+
+  const answer = async (approve) => {
+    setBusy(true);
+    setMessage(null);
+    try {
+      const res = await answerEditRequest(token, approve);
+      setRequest(res.data);
+      setMessage({
+        type: approve ? "success" : "info",
+        text: approve ? `${res.data.requesterEmail} can now edit. We told them by email.` : "Declined. We told them by email.",
+      });
+    } catch (err) {
+      setMessage({ type: "error", text: errorText(err, "Could not do that. Try again.") });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const who = request ? `${request.requesterName || "A reader"} (${request.requesterEmail})` : "";
+  const subtitle = !request
+    ? message ? "" : "Loading the request…"
+    : request.status === "REQUESTED"
+      ? `${who} asked to edit “${request.storyTitle}”.`
+      : request.status === "ACCEPTED"
+        ? `${who} can edit “${request.storyTitle}”.`
+        : `You declined ${who}.`;
+
+  return (
+    <AccountCard
+      title="Request to edit"
+      subtitle={subtitle}
+      message={message}
+      footer={request ? <Link to={`/blogs/${request.blogId}`} className="footer-link">Open the story</Link>
+                      : <Link to="/blogs" className="footer-link">Go to stories</Link>}
+    >
+      {request?.status === "REQUESTED" && (
+        <div className="invite-actions">
+          <button type="button" className="submit-btn" disabled={busy} onClick={() => answer(true)}>
+            {busy ? "Please wait…" : "Approve"}
+          </button>
+          <button type="button" className="invite-decline" disabled={busy} onClick={() => answer(false)}>
+            Decline
+          </button>
+        </div>
+      )}
+    </AccountCard>
   );
 }
 
@@ -230,17 +352,17 @@ export function SharedWithMe() {
   return (
     <main className="shared-page">
       <h1>Shared with you</h1>
-      <p className="share-note">Stories other authors invited you to edit.</p>
+      <p className="share-note">Stories other authors shared with you.</p>
       <Banner message={message} />
       {stories === null && !message && <p className="share-empty">Loading…</p>}
       {stories?.length === 0 && (
-        <p className="share-empty">Nothing here yet. When an author invites you to edit a story, accept the email and it shows up here.</p>
+        <p className="share-empty">Nothing here yet. When an author adds you to a story, it shows up here.</p>
       )}
       <ul className="share-people">
         {stories?.map((s) => (
           <li key={s.blogId} className="share-person">
             <Link to={`/blogs/${s.blogId}`}><strong>{s.title}</strong></Link>
-            <span className="share-chip share-chip--accepted">Can edit</span>
+            <span className="share-chip share-chip--accepted">{s.role === "VIEWER" ? "Can read" : "Can edit"}</span>
           </li>
         ))}
       </ul>

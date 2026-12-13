@@ -11,7 +11,7 @@ import BlogDetail from "./pages/BlogDetails";
 import CreateBlog from "./pages/CreateBlog";
 
 import { isAuthenticated, nextPath } from "./utils/auth";
-import { InvitePage, SharedWithMe } from "./pages/Sharing";
+import { EditRequestPage, InvitePage, SharedWithMe } from "./pages/Sharing";
 import Portfolio from "./portfolio/Portfolio";
 
 import Email from "./Email/Main.jsx";
@@ -50,6 +50,7 @@ function App() {
 
         {/* Editor invites */}
         <Route path="/invites/:token" element={<InvitePage />} />
+        <Route path="/requests/:token" element={<EditRequestPage />} />
         <Route path="/shared" element={isAuthenticated() ? <SharedWithMe /> : <Navigate to="/login?next=/shared" />} />
 
         {/* Protected Route */}
