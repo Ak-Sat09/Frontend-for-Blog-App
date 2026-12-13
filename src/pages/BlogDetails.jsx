@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback, useMemo, useRef } from "react";
 import { useParams, Link } from "react-router-dom";
-import { getBlogById } from "../api/blogApi";
+import { getBlogById, updateBlog } from "../api/blogApi";
+import { getCurrentUserId } from "../utils/auth";
 import { getComments, addComment } from "../api/commentApi";
 import { toggleLike, getLikeCount } from "../api/likeApi";
 import SockJS from "sockjs-client";
@@ -624,6 +625,7 @@ export default function BlogDetail() {
   const [isConnected, setIsConnected] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [flashUpdate, setFlashUpdate] = useState(false);
+  const [saveError, setSaveError] = useState("");
 
   const stompClientRef = useRef(null);
   const subscriptionRef = useRef(null);
@@ -675,24 +677,29 @@ export default function BlogDetail() {
     stompClientRef.current = client;
   }, [id]);
 
-  // Publish update via WebSocket
-  const handleSave = () => {
-    if (!stompClientRef.current || !title.trim() || !content.trim()) return;
+  // Only the author sees the edit controls; the server checks again on save
+  const canEdit = Boolean(blog) && getCurrentUserId() !== null && Number(blog.authorId) === getCurrentUserId();
 
+  // Save through the API; everyone watching live gets the new version over the WebSocket
+  const handleSave = async () => {
+    if (!title.trim() || !content.trim()) return;
     setIsSaving(true);
-
-    stompClientRef.current.publish({
-      destination: "/app/edit-blog",
-      body: JSON.stringify({ id: blog.id, title, content }),
-    });
-
-    setTimeout(() => {
-      setIsSaving(false);
+    setSaveError("");
+    try {
+      const res = await updateBlog(blog.id, { title, content });
+      setBlog(res.data);
+      setTitle(res.data.title);
+      setContent(res.data.content);
       setIsEditing(false);
-    }, 500);
+    } catch (err) {
+      setSaveError(err.response?.data?.message || "Could not save. Try again.");
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   const handleCancel = () => {
+    setSaveError("");
     setTitle(blog.title);
     setContent(blog.content);
     setIsEditing(false);
@@ -835,6 +842,7 @@ export default function BlogDetail() {
         <SocialSection blogId={id} title={blog.title} />
 
         {/* ── FOOTER ACTIONS ── */}
+        {canEdit && (
         <footer className="article-footer">
           <div className="footer-actions">
             <button
@@ -885,7 +893,11 @@ export default function BlogDetail() {
               </button>
             )}
           </div>
+          {saveError && (
+            <p role="alert" style={{ color: "#b42318", marginTop: "0.75rem", fontSize: 14 }}>{saveError}</p>
+          )}
         </footer>
+        )}
       </article>
     </div>
   );
