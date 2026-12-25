@@ -1,6 +1,7 @@
 {
   "rewrites": [
     { "source": "/sitemap.xml", "destination": "/api/sitemap" },
+    { "source": "/r/:token", "destination": "/api/r?token=:token" },
     { "source": "/((?!api/).*)", "destination": "/index.html" }
   ]
 }

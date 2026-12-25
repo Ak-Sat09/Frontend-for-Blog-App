@@ -22,6 +22,7 @@ Only the author sees **Edit Story**. Saving calls `PUT /blogs/{id}` with the log
 
 - `public/google4d8c5d833ae330bf.html` proves to Google Search Console that this site is ours. Don't delete it.
 - `/sitemap.xml` is live. `vercel.json` sends it to the serverless function `api/sitemap.js`, which lists `/blogs` and every post from the backend (`GET /blogs`) on each request, so new posts appear without a redeploy. It's cached for an hour.
+- `/r/<token>` is a tracked link used in cold emails. `api/r.js` tells the backend about the click (`POST /api/links/<token>/click`), then redirects to the real page (Chronicle, Coupon, Resume, LinkedIn or GitHub). If the backend is slow (over 3 seconds) or down, it still redirects, using the token's first letter.
 - `public/robots.txt` points search engines to the sitemap and keeps them out of `/create`.
 - `vercel.json` also sends every other path to `index.html`, so links like `/blogs/<id>` open directly.
 
